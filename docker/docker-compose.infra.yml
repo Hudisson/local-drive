@@ -1,0 +1,23 @@
+# só o Redis por enquanto
+name: local-drive-infra
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: local-drive-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  redis_data:
+    name: local-drive-redis-data

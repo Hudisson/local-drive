@@ -1,0 +1,35 @@
+# Variaveis de ambiente (o .env.example vai para o repositorio)
+.env
+.env.*
+!.env.example
+
+# Backend Java / Spring Boot
+# Configuracao local fora do repositorio; o exemplo vai versionado
+backend/src/main/resources/application.properties
+!backend/src/main/resources/application.example.properties
+backend/target/
+backend/data/
+backend/logs/
+*.class
+
+# Arquivos enviados pelos usuarios em desenvolvimento
+/data/
+
+# Frontend Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Logs e sistema operacional
+*.log
+.DS_Store
+Thumbs.db
+
+# IDEs e editores
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/

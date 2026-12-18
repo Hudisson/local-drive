@@ -1,0 +1,32 @@
+{"properties": [
+  {
+    "name": "spring.session.store-type",
+    "type": "java.lang.String",
+    "description": "A description for 'spring.session.store-type'"
+  },
+  {
+    "name": "app.base-url",
+    "type": "java.lang.String",
+    "description": "A description for 'app.base-url'"
+  },
+  {
+    "name": "app.mail.from",
+    "type": "java.lang.String",
+    "description": "A description for 'app.mail.from'"
+  },
+  {
+    "name": "app.storage.root",
+    "type": "java.lang.String",
+    "description": "A description for 'app.storage.root'"
+  },
+  {
+    "name": "app.quota.default-bytes",
+    "type": "java.lang.String",
+    "description": "A description for 'app.quota.default-bytes'"
+  },
+  {
+    "name": "app.upload.max-file-size-bytes",
+    "type": "java.lang.String",
+    "description": "A description for 'app.upload.max-file-size-bytes'"
+  }
+]}
