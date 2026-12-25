@@ -1,6 +1,6 @@
 package com.hudisson.localdrive.entity;
 
 public enum UserRole {
-    USER,
-    ADMIN
+    USER,               //  usuário comum
+    ADMIN               //  usuário administrador
 }

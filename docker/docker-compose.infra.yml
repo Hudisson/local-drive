@@ -1,5 +1,9 @@
-# só o Redis por enquanto
 name: local-drive-infra
+
+# Infraestrutura de desenvolvimento do Local Drive.
+# A API roda localmente na máquina, fora de container.
+# MySQL e Mailpit são reaproveitados dos containers que já existem
+# na máquina do desenvolvedor; o único container novo é o Redis.
 
 services:
   redis:
@@ -8,6 +12,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
+      # Publicado somente para a API local e inspeção na própria máquina.
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
