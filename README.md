@@ -1,0 +1,388 @@
+# Local Drive
+
+> **Seu drive, na sua casa.**
+
+O **Local Drive** é um sistema web multiusuário de armazenamento de arquivos, inspirado em serviços como Google Drive e Microsoft OneDrive, pensado inicialmente para rodar em uma rede local. A ideia é permitir que cada usuário tenha sua própria área de arquivos, com pastas, upload, download, lixeira, quota de espaço e compartilhamento por link, sem depender de um serviço externo de nuvem.
+
+> [!WARNING]
+> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção, não possui todas as funcionalidades planejadas e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação e gerenciamento de pastas funcionando; upload e download de arquivos, links públicos, painel administrativo e o frontend Angular ainda estão em construção.
+
+## Objetivo do projeto
+
+O Local Drive nasceu como um projeto prático de estudo e portfólio, com foco em construir um sistema real de ponta a ponta: autenticação segura, banco de dados relacional, sessões, envio de e-mails, regras de negócio de arquivos e pastas, testes automatizados e, nas próximas etapas, armazenamento físico de arquivos, controle de quota e compartilhamento.
+
+Os principais objetivos são:
+
+- Oferecer um drive pessoal para uso em rede doméstica ou em uma pequena rede local.
+- Separar os arquivos de cada usuário, com autenticação e autorização em todas as operações.
+- Guardar os metadados no MySQL e o conteúdo físico dos arquivos fora do banco, com nomes opacos no disco.
+- Permitir compartilhar arquivos por link público somente de leitura, revogável a qualquer momento.
+- Controlar o espaço usado por cada usuário por meio de quota.
+- Servir como base de aprendizado em Java, Spring Boot, Angular, MySQL, Redis e Docker.
+
+## Estado atual do desenvolvimento
+
+### Já implementado e testado
+
+- Base do backend em Java 21 com Spring Boot.
+- MySQL 8 como banco de dados principal.
+- Redis para sessões de login.
+- Mailpit para capturar e-mails em ambiente de desenvolvimento.
+- Migrations versionadas com Flyway.
+- Cadastro de usuário com confirmação de e-mail.
+- Login e logout com sessão por cookie `HttpOnly`.
+- Proteção CSRF para requisições que alteram dados.
+- Recuperação de senha por token enviado por e-mail.
+- Alteração de senha com o usuário logado.
+- Respostas genéricas em cadastro e recuperação de senha, sem revelar se um e-mail já existe.
+- Modelo de dados de arquivos e pastas na tabela `drive_items`.
+- Criação de pastas e subpastas.
+- Listagem da raiz e do conteúdo de uma pasta.
+- Busca de itens pelo nome.
+- Renomeação de itens.
+- Movimentação de itens entre pastas e para a raiz.
+- Proteção contra mover uma pasta para dentro dela mesma ou de uma descendente.
+- Proteção contra dois itens ativos com o mesmo nome na mesma pasta.
+- Lixeira com exclusão lógica.
+- Exclusão de uma pasta levando todo o seu conteúdo para a lixeira.
+- Restauração de itens da lixeira, incluindo os filhos excluídos junto com a pasta.
+- Restauração com sufixo `(restaurado)` quando o nome já está ocupado no destino.
+- Testes unitários das regras principais de autenticação e de pastas.
+
+### Em desenvolvimento
+
+- Upload de arquivos com gravação do conteúdo físico no disco.
+- Download de arquivos em streaming.
+- Controle de quota com reserva de espaço antes do upload.
+- Exclusão definitiva de itens da lixeira.
+- Link público de leitura para arquivos, com revogação.
+- Frontend em Angular 21.
+- Conteinerização completa da aplicação.
+
+### Planejado para etapas futuras
+
+- Upload de pastas e download de pasta em ZIP.
+- Solicitação de aumento de quota.
+- Painel administrativo.
+- Bloqueio e desbloqueio de usuários com justificativa e auditoria.
+- Exclusão da própria conta com retenção temporária.
+- Rotinas automáticas de limpeza.
+- Pré-visualização de arquivos.
+- Upload em partes com retomada.
+- Verificação de integridade por checksum.
+- Backup e restauração.
+- Preparação opcional para uso fora da rede local, com HTTPS, domínio e SMTP real.
+
+## Tecnologias
+
+| Área | Tecnologia |
+|---|---|
+| Backend | Java 21 e Spring Boot 4.2.1 |
+| API | Spring Web MVC |
+| Persistência | Spring Data JPA e Hibernate |
+| Banco de dados | MySQL 8 |
+| Migrations | Flyway |
+| Segurança | Spring Security, sessão por cookie e CSRF |
+| Sessões | Spring Session com Redis |
+| Cache e sessões | Redis 7 |
+| E-mails em desenvolvimento | Mailpit |
+| Frontend planejado | Angular 21 |
+| Build | Maven Wrapper |
+| Testes | JUnit 5 e Mockito |
+| Containers | Docker e Docker Compose |
+
+## Arquitetura
+
+Neste momento do desenvolvimento, a API roda diretamente na máquina do desenvolvedor. O Redis roda em um container próprio do projeto, enquanto MySQL e Mailpit podem ser reaproveitados de containers já existentes na máquina.
+
+```text
+Cliente HTTP ou Insomnia
+          |
+          v
+API Spring Boot local
+          |
+          +----> MySQL 8       usuários, tokens, pastas e metadados
+          +----> Redis         sessões de login
+          +----> Mailpit       e-mails de confirmação e recuperação
+          +----> Disco local   conteúdo físico dos arquivos, em construção
+```
+
+Na etapa final, a intenção é conteinerizar também a API e o frontend, para que cada parte do sistema rode em seu próprio container e possa ser iniciada com Docker Compose.
+
+### Organização do backend
+
+O backend segue uma organização em camadas:
+
+```text
+backend/src/main/java/com/hudisson/localdrive/
+├── config/       configurações da aplicação e da segurança
+├── controller/   endpoints HTTP
+├── dto/          objetos de entrada e saída da API
+├── entity/       entidades JPA e enums
+├── exception/    exceções e tratamento global de erros
+├── mail/         envio de e-mails da conta
+├── repository/   consultas ao banco com Spring Data JPA
+├── security/     integração do usuário com o Spring Security
+└── service/      regras de negócio
+```
+
+A ideia é manter cada responsabilidade em seu lugar:
+
+- O **controller** recebe a requisição HTTP, identifica o usuário logado e devolve a resposta.
+- O **service** concentra as regras de negócio.
+- O **repository** conversa com o banco de dados.
+- A **entity** representa os dados persistidos.
+- O **DTO** define exatamente o que entra e o que sai pela API, sem expor detalhes internos.
+
+## Modelo de arquivos e pastas
+
+Arquivos e pastas são representados em uma única tabela, `drive_items`, diferenciados pelo campo `type`:
+
+- `FOLDER`: pasta.
+- `FILE`: arquivo.
+
+A raiz de cada usuário é virtual: itens com `parent_id` nulo estão na raiz. Não existe uma linha especial representando a pasta raiz.
+
+Principais campos da tabela:
+
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador único do item |
+| `owner_id` | Usuário dono do item |
+| `parent_id` | Pasta pai; nulo significa raiz |
+| `type` | `FILE` ou `FOLDER` |
+| `name` | Nome exibido ao usuário |
+| `storage_key` | Nome opaco do arquivo físico no disco |
+| `mime_type` | Tipo do conteúdo do arquivo |
+| `size_bytes` | Tamanho do arquivo em bytes |
+| `checksum_sha256` | Impressão digital do conteúdo |
+| `status` | `READY`, `UPLOADING` ou `QUARANTINED` |
+| `deleted_at` | Momento em que o item foi para a lixeira |
+| `created_at` | Data de criação |
+| `updated_at` | Data da última alteração |
+
+Decisões importantes desse modelo:
+
+- O nome original do arquivo não será usado como nome físico no disco. O conteúdo será guardado com uma chave opaca, para renomear ou mover um item não quebrar o arquivo armazenado.
+- A árvore de pastas existe nos metadados, por meio de `parent_id`, e não como uma cópia da estrutura de diretórios no disco.
+- Não pode existir dois itens ativos com o mesmo nome na mesma pasta, sejam arquivos ou pastas.
+- A comparação de nomes ignora maiúsculas, minúsculas e acentos, por causa da collation definida no MySQL.
+- Excluir um item significa movê-lo para a lixeira. A exclusão definitiva e a liberação de quota acontecerão em uma operação separada.
+- Toda consulta de itens filtra pelo dono, para um usuário não acessar itens de outro apenas alterando o identificador na requisição.
+
+## Segurança
+
+Algumas decisões de segurança já fazem parte do projeto:
+
+- Senhas armazenadas com hash, nunca em texto puro.
+- Sessão de login guardada no Redis e identificada por cookie `HttpOnly`.
+- Proteção CSRF em requisições que alteram dados.
+- Tokens de confirmação de e-mail e recuperação de senha com uso único e prazo de validade.
+- Apenas o hash dos tokens de conta é guardado no banco.
+- Cadastro e recuperação de senha retornam mensagens genéricas, sem revelar se um e-mail está cadastrado.
+- Redefinição de senha revoga as sessões ativas do usuário.
+- DTOs de resposta não expõem campos internos, como a chave física do arquivo no disco.
+- Arquivos reais de configuração, como `.env` e `application.properties`, ficam fora do Git. Somente os arquivos de exemplo são versionados.
+
+## Como executar em desenvolvimento
+
+### Pré-requisitos
+
+- Java 21.
+- Docker e Docker Compose.
+- MySQL 8 acessível em `localhost:3306`.
+- Mailpit acessível em `localhost:1025`, com interface em `http://localhost:8025`.
+- Git.
+
+O Maven não precisa estar instalado separadamente, porque o projeto usa o Maven Wrapper.
+
+### 1. Clone o repositório
+
+```bash
+git clone <url-do-repositorio>
+cd local-drive
+```
+
+### 2. Prepare os arquivos de configuração
+
+```bash
+cp .env.example .env
+cp backend/src/main/resources/application.example.properties \
+   backend/src/main/resources/application.properties
+```
+
+Os arquivos `.env` e `application.properties` são locais e não devem ser enviados ao Git.
+
+### 3. Crie o banco de dados
+
+Execute o script abaixo no MySQL, usando por exemplo o MySQL Workbench:
+
+```text
+docs/sql/01-criar-banco.sql
+```
+
+Ele cria o banco `local_drive` e o usuário usado pela aplicação em desenvolvimento.
+
+### 4. Suba o Redis
+
+```bash
+docker compose --env-file .env -f docker/docker-compose.infra.yml up -d
+docker compose --env-file .env -f docker/docker-compose.infra.yml ps
+```
+
+O container `local-drive-redis` deve aparecer como saudável, com a porta `6379` publicada somente para a máquina local.
+
+### 5. Rode os testes
+
+```bash
+cd backend
+./mvnw test
+```
+
+### 6. Inicie a API
+
+```bash
+./mvnw spring-boot:run
+```
+
+Ao subir, o Flyway aplica automaticamente as migrations pendentes. A API fica disponível em:
+
+```text
+http://localhost:8080
+```
+
+Para verificar se ela está no ar:
+
+```bash
+curl http://localhost:8080/api/system/ping
+curl http://localhost:8080/actuator/health
+```
+
+## Testando a API
+
+A API usa sessão por cookie e proteção CSRF. Por isso, o fluxo de teste precisa seguir esta ordem:
+
+1. Obter o token CSRF.
+2. Cadastrar o usuário.
+3. Abrir o Mailpit em `http://localhost:8025` e copiar o token do e-mail de confirmação.
+4. Confirmar o e-mail.
+5. Fazer login.
+6. Obter um novo token CSRF depois do login.
+7. Usar esse token no cabeçalho `X-XSRF-TOKEN` nas requisições que alteram dados.
+
+O Insomnia é uma boa ferramenta para esse fluxo, porque ele mantém os cookies da sessão na coleção. Também é possível testar com `curl`, desde que os cookies sejam guardados e reenviados.
+
+### Endpoints de autenticação
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/auth/csrf` | Obtém o token CSRF |
+| `POST` | `/api/auth/register` | Cadastra um usuário |
+| `POST` | `/api/auth/confirm-email` | Confirma o e-mail |
+| `POST` | `/api/auth/resend-confirmation` | Reenvia a confirmação |
+| `POST` | `/api/auth/login` | Faz login |
+| `POST` | `/api/auth/logout` | Encerra a sessão |
+| `POST` | `/api/auth/forgot-password` | Solicita recuperação de senha |
+| `POST` | `/api/auth/reset-password` | Redefine a senha |
+| `GET` | `/api/auth/me` | Retorna o usuário logado |
+| `POST` | `/api/auth/change-password` | Altera a senha |
+
+### Endpoints de pastas e itens
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/drive/items` | Lista a raiz do usuário |
+| `GET` | `/api/drive/items?parentId={id}` | Lista o conteúdo de uma pasta |
+| `GET` | `/api/drive/items/search?q={texto}` | Busca itens pelo nome |
+| `GET` | `/api/drive/trash` | Lista a lixeira |
+| `POST` | `/api/drive/folders` | Cria uma pasta |
+| `PATCH` | `/api/drive/items/{id}/rename` | Renomeia um item |
+| `POST` | `/api/drive/items/{id}/move` | Move um item |
+| `DELETE` | `/api/drive/items/{id}` | Move um item para a lixeira |
+| `POST` | `/api/drive/items/{id}/restore` | Restaura um item da lixeira |
+
+Exemplo de criação de pasta na raiz:
+
+```json
+{
+  "parentId": null,
+  "name": "Documentos"
+}
+```
+
+Exemplo de criação de subpasta:
+
+```json
+{
+  "parentId": 1,
+  "name": "Contratos"
+}
+```
+
+## Estrutura do repositório
+
+```text
+local-drive/
+├── backend/
+│   ├── pom.xml
+│   ├── mvnw
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/hudisson/localdrive/
+│       │   └── resources/
+│       │       ├── application.example.properties
+│       │       └── db/migration/
+│       └── test/
+│           └── java/com/hudisson/localdrive/
+├── docker/
+│   └── docker-compose.infra.yml
+├── docs/
+│   └── sql/
+│       └── 01-criar-banco.sql
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapas.
+
+## Roadmap
+
+- [x] Base do backend com Spring Boot, MySQL, Redis e Mailpit.
+- [x] Autenticação com confirmação de e-mail e recuperação de senha.
+- [x] Modelo de dados de arquivos e pastas.
+- [x] Pastas, subpastas, busca, renomeação e movimentação.
+- [x] Lixeira e restauração.
+- [ ] Upload e download de arquivos.
+- [ ] Quota e reserva de espaço.
+- [ ] Exclusão definitiva.
+- [ ] Link público de leitura com revogação.
+- [ ] Frontend Angular.
+- [ ] Painel administrativo.
+- [ ] Docker completo para backend, frontend e infraestrutura.
+- [ ] Backup, restauração e rotinas automáticas.
+
+## Limitações atuais
+
+Como o projeto está em desenvolvimento, algumas limitações são esperadas neste momento:
+
+- Ainda não há interface gráfica.
+- Ainda não é possível enviar ou baixar arquivos pela API.
+- Ainda não há compartilhamento por link público.
+- Ainda não há painel administrativo.
+- A instalação ainda é voltada ao ambiente de desenvolvimento.
+- Valores como quota padrão, tamanho máximo de arquivo e prazos de limpeza ainda podem mudar.
+- O projeto ainda não passou por uma revisão completa de segurança para exposição na internet.
+
+Não use esta versão para guardar arquivos importantes sem backup e não exponha a API diretamente na internet.
+
+## Autor
+
+Desenvolvido por **Hudisson Xavier**, estudante de Ciência da Computação, como projeto de estudo, aprendizado prático e portfólio.
+
+- GitHub: [github.com/Hudisson](https://github.com/Hudisson)
+- LinkedIn: [Hudisson Xavier](https://www.linkedin.com/in/hudisson-xavier)
+
+## Licença
+
+A licença do projeto ainda não foi definida.
