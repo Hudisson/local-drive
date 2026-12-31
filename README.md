@@ -2,22 +2,22 @@
 
 > **Seu drive, na sua casa.**
 
-O **Local Drive** é um sistema web multiusuário de armazenamento de arquivos, inspirado em serviços como Google Drive e Microsoft OneDrive, pensado inicialmente para rodar em uma rede local. A ideia é permitir que cada usuário tenha sua própria área de arquivos, com pastas, upload, download, lixeira, quota de espaço e compartilhamento por link, sem depender de um serviço externo de nuvem.
+O **Local Drive** é um sistema web multiusuário de armazenamento de arquivos, inspirado em serviços como Google Drive e Microsoft OneDrive, pensado inicialmente para rodar em uma rede local. Cada usuário tem sua própria área de arquivos, com pastas, upload, download, lixeira e quota de espaço, sem depender de um serviço externo de nuvem.
 
 > [!WARNING]
-> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção, não possui todas as funcionalidades planejadas e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação e gerenciamento de pastas funcionando; upload e download de arquivos, links públicos, painel administrativo e o frontend Angular ainda estão em construção.
+> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação, gerenciamento de pastas e arquivos, upload, download, quota e exclusão definitiva funcionando. Link público de compartilhamento, painel administrativo e o frontend Angular ainda estão em construção.
 
 ## Objetivo do projeto
 
-O Local Drive nasceu como um projeto prático de estudo e portfólio, com foco em construir um sistema real de ponta a ponta: autenticação segura, banco de dados relacional, sessões, envio de e-mails, regras de negócio de arquivos e pastas, testes automatizados e, nas próximas etapas, armazenamento físico de arquivos, controle de quota e compartilhamento.
+O Local Drive nasceu como um projeto prático de estudo e portfólio, com foco em construir um sistema real de ponta a ponta: autenticação segura, banco de dados relacional, sessões, envio de e-mails, armazenamento físico de arquivos, regras de negócio, controle de quota e testes automatizados.
 
 Os principais objetivos são:
 
 - Oferecer um drive pessoal para uso em rede doméstica ou em uma pequena rede local.
 - Separar os arquivos de cada usuário, com autenticação e autorização em todas as operações.
 - Guardar os metadados no MySQL e o conteúdo físico dos arquivos fora do banco, com nomes opacos no disco.
-- Permitir compartilhar arquivos por link público somente de leitura, revogável a qualquer momento.
 - Controlar o espaço usado por cada usuário por meio de quota.
+- Permitir compartilhar arquivos por link público somente de leitura, revogável a qualquer momento.
 - Servir como base de aprendizado em Java, Spring Boot, Angular, MySQL, Redis e Docker.
 
 ## Estado atual do desenvolvimento
@@ -39,22 +39,23 @@ Os principais objetivos são:
 - Criação de pastas e subpastas.
 - Listagem da raiz e do conteúdo de uma pasta.
 - Busca de itens pelo nome.
-- Renomeação de itens.
-- Movimentação de itens entre pastas e para a raiz.
+- Renomeação e movimentação de itens.
 - Proteção contra mover uma pasta para dentro dela mesma ou de uma descendente.
 - Proteção contra dois itens ativos com o mesmo nome na mesma pasta.
-- Lixeira com exclusão lógica.
-- Exclusão de uma pasta levando todo o seu conteúdo para a lixeira.
-- Restauração de itens da lixeira, incluindo os filhos excluídos junto com a pasta.
+- Lixeira com exclusão lógica e restauração, incluindo os filhos excluídos junto com uma pasta.
 - Restauração com sufixo `(restaurado)` quando o nome já está ocupado no destino.
-- Testes unitários das regras principais de autenticação e de pastas.
+- Upload de arquivos com gravação do conteúdo físico no disco, em fluxo, sem carregar o arquivo inteiro na memória.
+- Nome repetido no upload ganha sufixo automático, por exemplo `relatorio (1).pdf`.
+- Download de arquivos em fluxo, com o nome original no cabeçalho da resposta.
+- Checksum SHA-256 calculado durante a gravação do arquivo.
+- Controle de quota por usuário, com reserva de espaço antes do upload e proteção contra uploads simultâneos estourarem o limite.
+- Consulta de uso da quota: total, espaço usado e espaço livre.
+- Exclusão definitiva de itens da lixeira, apagando o conteúdo físico e liberando a quota.
+- Testes automatizados das regras principais de autenticação, pastas, armazenamento, quota, upload, download e exclusão definitiva.
+- Validação manual da API pelo Insomnia.
 
 ### Em desenvolvimento
 
-- Upload de arquivos com gravação do conteúdo físico no disco.
-- Download de arquivos em streaming.
-- Controle de quota com reserva de espaço antes do upload.
-- Exclusão definitiva de itens da lixeira.
 - Link público de leitura para arquivos, com revogação.
 - Frontend em Angular 21.
 - Conteinerização completa da aplicação.
@@ -69,7 +70,6 @@ Os principais objetivos são:
 - Rotinas automáticas de limpeza.
 - Pré-visualização de arquivos.
 - Upload em partes com retomada.
-- Verificação de integridade por checksum.
 - Backup e restauração.
 - Preparação opcional para uso fora da rede local, com HTTPS, domínio e SMTP real.
 
@@ -104,7 +104,7 @@ API Spring Boot local
           +----> MySQL 8       usuários, tokens, pastas e metadados
           +----> Redis         sessões de login
           +----> Mailpit       e-mails de confirmação e recuperação
-          +----> Disco local   conteúdo físico dos arquivos, em construção
+          +----> Disco local   conteúdo físico dos arquivos
 ```
 
 Na etapa final, a intenção é conteinerizar também a API e o frontend, para que cada parte do sistema rode em seu próprio container e possa ser iniciada com Docker Compose.
@@ -123,7 +123,8 @@ backend/src/main/java/com/hudisson/localdrive/
 ├── mail/         envio de e-mails da conta
 ├── repository/   consultas ao banco com Spring Data JPA
 ├── security/     integração do usuário com o Spring Security
-└── service/      regras de negócio
+├── service/      regras de negócio
+└── storage/      conteúdo físico dos arquivos no disco
 ```
 
 A ideia é manter cada responsabilidade em seu lugar:
@@ -133,6 +134,17 @@ A ideia é manter cada responsabilidade em seu lugar:
 - O **repository** conversa com o banco de dados.
 - A **entity** representa os dados persistidos.
 - O **DTO** define exatamente o que entra e o que sai pela API, sem expor detalhes internos.
+- O **storage** cuida somente do conteúdo físico no disco, separado dos metadados.
+
+### Como o upload funciona
+
+O envio de um arquivo acontece em três tempos:
+
+1. **Preparação**, numa transação curta: o usuário é travado no banco, a quota é conferida, a pasta de destino é validada, um nome livre é escolhido e o item é criado com status `UPLOADING`, já com o tamanho reservado na quota.
+2. **Gravação**, fora de transação: o conteúdo é gravado no disco em fluxo, com nome opaco, contando os bytes e calculando o checksum SHA-256. Transação de banco não fica aberta esperando o arquivo chegar.
+3. **Finalização**, noutra transação curta: o item passa para `READY`, com o tamanho real e o checksum.
+
+Se algo falhar no meio do caminho, o conteúdo parcial é apagado do disco e o item `UPLOADING` é removido, liberando a reserva de espaço.
 
 ## Modelo de arquivos e pastas
 
@@ -163,11 +175,12 @@ Principais campos da tabela:
 
 Decisões importantes desse modelo:
 
-- O nome original do arquivo não será usado como nome físico no disco. O conteúdo será guardado com uma chave opaca, para renomear ou mover um item não quebrar o arquivo armazenado.
+- O nome original do arquivo não é usado como nome físico no disco. O conteúdo é guardado com uma chave opaca, para renomear ou mover um item não quebrar o arquivo armazenado.
 - A árvore de pastas existe nos metadados, por meio de `parent_id`, e não como uma cópia da estrutura de diretórios no disco.
 - Não pode existir dois itens ativos com o mesmo nome na mesma pasta, sejam arquivos ou pastas.
 - A comparação de nomes ignora maiúsculas, minúsculas e acentos, por causa da collation definida no MySQL.
-- Excluir um item significa movê-lo para a lixeira. A exclusão definitiva e a liberação de quota acontecerão em uma operação separada.
+- Excluir um item significa movê-lo para a lixeira. A exclusão definitiva, que apaga o conteúdo e libera a quota, é uma operação separada, feita a partir da lixeira.
+- Arquivos na lixeira continuam contando na quota, porque o conteúdo ainda existe no disco.
 - Toda consulta de itens filtra pelo dono, para um usuário não acessar itens de outro apenas alterando o identificador na requisição.
 
 ## Segurança
@@ -182,6 +195,7 @@ Algumas decisões de segurança já fazem parte do projeto:
 - Cadastro e recuperação de senha retornam mensagens genéricas, sem revelar se um e-mail está cadastrado.
 - Redefinição de senha revoga as sessões ativas do usuário.
 - DTOs de resposta não expõem campos internos, como a chave física do arquivo no disco.
+- A chave de armazenamento é validada para nunca apontar para fora da pasta de arquivos.
 - Arquivos reais de configuração, como `.env` e `application.properties`, ficam fora do Git. Somente os arquivos de exemplo são versionados.
 
 ## Como executar em desenvolvimento
@@ -199,7 +213,7 @@ O Maven não precisa estar instalado separadamente, porque o projeto usa o Maven
 ### 1. Clone o repositório
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Hudisson/local-drive.git
 cd local-drive
 ```
 
@@ -212,6 +226,14 @@ cp backend/src/main/resources/application.example.properties \
 ```
 
 Os arquivos `.env` e `application.properties` são locais e não devem ser enviados ao Git.
+
+Configurações principais de desenvolvimento:
+
+| Configuração | Valor padrão |
+|---|---|
+| Pasta dos arquivos enviados | `./data/storage` |
+| Quota padrão por usuário | 5 GiB |
+| Tamanho máximo por arquivo | 100 MiB |
 
 ### 3. Crie o banco de dados
 
@@ -287,7 +309,7 @@ O Insomnia é uma boa ferramenta para esse fluxo, porque ele mantém os cookies 
 | `GET` | `/api/auth/me` | Retorna o usuário logado |
 | `POST` | `/api/auth/change-password` | Altera a senha |
 
-### Endpoints de pastas e itens
+### Endpoints de pastas e arquivos
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -300,6 +322,10 @@ O Insomnia é uma boa ferramenta para esse fluxo, porque ele mantém os cookies 
 | `POST` | `/api/drive/items/{id}/move` | Move um item |
 | `DELETE` | `/api/drive/items/{id}` | Move um item para a lixeira |
 | `POST` | `/api/drive/items/{id}/restore` | Restaura um item da lixeira |
+| `POST` | `/api/drive/files` | Envia um arquivo |
+| `GET` | `/api/drive/items/{id}/download` | Baixa um arquivo |
+| `DELETE` | `/api/drive/items/{id}/permanent` | Exclui definitivamente um item da lixeira |
+| `GET` | `/api/drive/usage` | Mostra quota, espaço usado e espaço livre |
 
 Exemplo de criação de pasta na raiz:
 
@@ -316,6 +342,40 @@ Exemplo de criação de subpasta:
 {
   "parentId": 1,
   "name": "Contratos"
+}
+```
+
+O upload é feito como `multipart/form-data`, com dois campos:
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `file` | arquivo | O arquivo a ser enviado |
+| `parentId` | texto, opcional | Id da pasta de destino; ausente significa enviar para a raiz |
+
+Resposta de um upload concluído:
+
+```json
+{
+  "id": 4,
+  "parentId": 1,
+  "type": "FILE",
+  "name": "http_status_code.jpeg",
+  "mimeType": "image/jpeg",
+  "sizeBytes": 89013,
+  "status": "READY",
+  "deletedAt": null,
+  "createdAt": "2026-12-31T17:40:57.467660Z",
+  "updatedAt": "2026-12-31T17:40:57.501748856Z"
+}
+```
+
+Resposta da consulta de uso da quota:
+
+```json
+{
+  "quotaBytes": 5368709120,
+  "usedBytes": 89013,
+  "freeBytes": 5368620107
 }
 ```
 
@@ -346,6 +406,13 @@ local-drive/
 
 O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapas.
 
+## Fluxo de desenvolvimento
+
+- Cada funcionalidade é desenvolvida em uma branch própria, nomeada pela funcionalidade, como `feat/pastas-e-arquivos` e `feat/upload-e-download`.
+- Localmente, cada branch nova nasce da branch anterior.
+- O commit é feito no final da funcionalidade, quando ela está funcionando e testada.
+- A fusão para a `main` acontece no GitHub, por Pull Request.
+
 ## Roadmap
 
 - [x] Base do backend com Spring Boot, MySQL, Redis e Mailpit.
@@ -353,9 +420,10 @@ O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapa
 - [x] Modelo de dados de arquivos e pastas.
 - [x] Pastas, subpastas, busca, renomeação e movimentação.
 - [x] Lixeira e restauração.
-- [ ] Upload e download de arquivos.
-- [ ] Quota e reserva de espaço.
-- [ ] Exclusão definitiva.
+- [x] Upload e download de arquivos.
+- [x] Quota e reserva de espaço.
+- [x] Exclusão definitiva.
+- [x] Checksum SHA-256 dos arquivos.
 - [ ] Link público de leitura com revogação.
 - [ ] Frontend Angular.
 - [ ] Painel administrativo.
@@ -367,9 +435,10 @@ O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapa
 Como o projeto está em desenvolvimento, algumas limitações são esperadas neste momento:
 
 - Ainda não há interface gráfica.
-- Ainda não é possível enviar ou baixar arquivos pela API.
 - Ainda não há compartilhamento por link público.
 - Ainda não há painel administrativo.
+- Ainda não é possível enviar pastas inteiras nem baixar uma pasta em ZIP.
+- Ainda não há pré-visualização de arquivos nem upload em partes com retomada.
 - A instalação ainda é voltada ao ambiente de desenvolvimento.
 - Valores como quota padrão, tamanho máximo de arquivo e prazos de limpeza ainda podem mudar.
 - O projeto ainda não passou por uma revisão completa de segurança para exposição na internet.
