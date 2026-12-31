@@ -4,13 +4,17 @@ import com.hudisson.localdrive.dto.DriveDtos.CreateFolderRequest;
 import com.hudisson.localdrive.dto.DriveDtos.ItemResponse;
 import com.hudisson.localdrive.dto.DriveDtos.MoveItemRequest;
 import com.hudisson.localdrive.dto.DriveDtos.RenameItemRequest;
+import com.hudisson.localdrive.entity.DriveItem;
 import com.hudisson.localdrive.entity.UserAccount;
 import com.hudisson.localdrive.security.AppUserDetails;
 import com.hudisson.localdrive.service.AuthService;
 import com.hudisson.localdrive.service.DriveItemService;
+import com.hudisson.localdrive.service.FileUploadService;
+
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +26,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+
+import com.hudisson.localdrive.dto.DriveDtos.UsageResponse;
+import com.hudisson.localdrive.service.FileContentService;
+import com.hudisson.localdrive.service.FileContentService.DownloadContent;
+import com.hudisson.localdrive.service.QuotaService;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.util.UriUtils;
 
 // Porta de entrada HTTP dos itens do drive.
 //
@@ -35,10 +50,20 @@ public class DriveItemController {
 
     private final DriveItemService drive;
     private final AuthService auth;
+    private final FileUploadService uploads;
+    private final FileContentService contents;
+    private final QuotaService quota;
 
-    public DriveItemController(DriveItemService drive, AuthService auth) {
-        this.drive = drive;
+    public DriveItemController(AuthService auth,
+            DriveItemService drive,
+            FileUploadService uploads,
+            FileContentService contents,
+            QuotaService quota) {
         this.auth = auth;
+        this.drive = drive;
+        this.uploads = uploads;
+        this.contents = contents;
+        this.quota = quota;
     }
 
     // Lista o conteúdo de uma pasta.
@@ -82,6 +107,54 @@ public class DriveItemController {
             @Valid @RequestBody CreateFolderRequest request) {
         return ItemResponse.from(
                 drive.createFolder(owner(principal), request.parentId(), request.name()));
+    }
+
+    // Envia um arquivo para a raiz ou para uma pasta.
+    // O pedido é multipart: o campo "file" carrega o arquivo
+    // e o campo opcional "parentId" diz a pasta de destino.
+    @PostMapping(value = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ItemResponse> upload(
+            @AuthenticationPrincipal AppUserDetails principal,
+            @RequestParam(required = false) Long parentId,
+            @RequestParam("file") MultipartFile file) {
+        DriveItem item = uploads.upload(principal.getId(), parentId, file);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ItemResponse.from(item));
+    }
+
+    // Baixa o conteúdo de um arquivo.
+    // O nome original vai no cabeçalho Content-Disposition,
+    // codificado em UTF-8 para acentos e espaços sobreviverem.
+    @GetMapping("/items/{id}/download")
+    public ResponseEntity<InputStreamResource> download(
+            @AuthenticationPrincipal AppUserDetails principal,
+            @PathVariable Long id) {
+        DownloadContent download = contents.download(principal.getId(), id);
+        String fileName = UriUtils.encode(download.name(), StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename*=UTF-8''" + fileName)
+                .contentType(MediaType.parseMediaType(download.mimeType()))
+                .contentLength(download.sizeBytes())
+                .body(new InputStreamResource(download.content()));
+    }
+
+    // Exclui definitivamente um item da lixeira,
+    // apagando o conteúdo e liberando a quota.
+    @DeleteMapping("/items/{id}/permanent")
+    public ResponseEntity<Void> deletePermanently(
+            @AuthenticationPrincipal AppUserDetails principal,
+            @PathVariable Long id) {
+        contents.deletePermanently(principal.getId(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Mostra quota, espaço usado e espaço livre do usuário.
+    @GetMapping("/usage")
+    public UsageResponse usage(@AuthenticationPrincipal AppUserDetails principal) {
+        UserAccount owner = auth.getById(principal.getId());
+        QuotaService.Usage usage = quota.usage(owner);
+        return new UsageResponse(usage.quotaBytes(), usage.usedBytes(), usage.freeBytes());
     }
 
     // Renomeia um item: PATCH /api/drive/items/5/rename

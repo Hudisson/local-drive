@@ -147,6 +147,15 @@ public class DriveItem {
         this.status = DriveItemStatus.READY;
     }
 
+    // Registra o tamanho esperado antes de o conteúdo ser
+    // gravado. Enquanto o item está UPLOADING, esse valor
+    // funciona como reserva de quota: ele já entra na soma
+    // do espaço usado, para uploads simultâneos não
+    // estourarem o limite do usuário.
+    public void reserveUploadBytes(long expectedSizeBytes) {
+        this.sizeBytes = expectedSizeBytes;
+    }
+
     // Renomeia o item. A validação do nome (vazio, caracteres
     // proibidos, nome repetido na pasta) fica na camada de serviço.
     public void rename(String newName) {

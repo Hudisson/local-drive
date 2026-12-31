@@ -24,7 +24,8 @@ public class DriveItemService {
 
     private final DriveItemRepository items;
 
-    // O Spring entrega o repositório pronto neste construtor. (Injeção de dependência)
+    // O Spring entrega o repositório pronto neste construtor. (Injeção de
+    // dependência)
     public DriveItemService(DriveItemRepository items) {
         this.items = items;
     }
@@ -178,6 +179,46 @@ public class DriveItemService {
     }
 
     // ------------------------------------------------------------
+    // Apoio ao upload
+    // ------------------------------------------------------------
+
+    // Valida a pasta de destino de um upload.
+    // parentId NULL significa enviar para a raiz.
+    public DriveItem requireUploadParent(UserAccount owner, Long parentId) {
+        return parentId == null ? null : requireActiveFolder(owner, parentId);
+    }
+
+    // Escolhe um nome livre para o arquivo enviado.
+    // Se já existir item com o mesmo nome no destino, o novo
+    // ganha sufixo automático: "relatorio.pdf",
+    // "relatorio (1).pdf", "relatorio (2).pdf"...
+    public String freeUploadName(UserAccount owner, Long parentId, String rawName) {
+        String nome = validateName(rawName);
+        if (!nameTaken(owner.getId(), parentId, nome, null)) {
+            return nome;
+        }
+
+        // Separa nome e extensão para o sufixo entrar antes dela.
+        int dot = nome.lastIndexOf('.');
+        String base = dot > 0 ? nome.substring(0, dot) : nome;
+        String extension = dot > 0 ? nome.substring(dot) : "";
+
+        for (int i = 1;; i++) {
+            String suffix = " (" + i + ")";
+            // Mantém o nome final dentro do limite de 255,
+            // cortando a base se for preciso.
+            int maxBase = 255 - suffix.length() - extension.length();
+            String trimmedBase = base.length() > maxBase
+                    ? base.substring(0, maxBase)
+                    : base;
+            String candidate = trimmedBase + suffix + extension;
+            if (!nameTaken(owner.getId(), parentId, candidate, null)) {
+                return candidate;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------
     // Ajudantes internos
     // ------------------------------------------------------------
 
@@ -242,7 +283,7 @@ public class DriveItemService {
     // excludeId serve para ignorar o próprio item ao renomear
     // ou mover. NULL significa "não excluir ninguém".
     private boolean nameTaken(Long ownerId, Long parentId,
-                              String name, Long excludeId) {
+            String name, Long excludeId) {
         if (parentId == null) {
             return excludeId == null
                     ? items.existsByOwnerIdAndParentIsNullAndNameAndDeletedAtIsNull(
@@ -311,7 +352,7 @@ public class DriveItemService {
         if (!nameTaken(ownerId, parentId, base, item.getId())) {
             return base;
         }
-        for (int i = 2; ; i++) {
+        for (int i = 2;; i++) {
             String candidate = item.getName() + " (restaurado " + i + ")";
             if (!nameTaken(ownerId, parentId, candidate, item.getId())) {
                 return candidate;
