@@ -79,4 +79,13 @@ public final class DriveDtos {
                         long usedBytes,
                         long freeBytes) {
         }
+
+        // Resposta do upload de pasta em ZIP: quantas pastas
+        // foram criadas, quantos arquivos entraram e o tamanho
+        // total descompactado.
+        public record FolderZipUploadResponse(
+                int foldersCreated,
+                int filesCreated,
+                long totalBytes) {
+        }
 }
