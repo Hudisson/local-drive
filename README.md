@@ -5,7 +5,7 @@
 O **Local Drive** é um sistema web multiusuário de armazenamento de arquivos, inspirado em serviços como Google Drive e Microsoft OneDrive, pensado inicialmente para rodar em uma rede local. Cada usuário tem sua própria área de arquivos, com pastas, upload, download, lixeira e quota de espaço, sem depender de um serviço externo de nuvem.
 
 > [!WARNING]
-> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação, gerenciamento de pastas e arquivos, upload, download, quota e exclusão definitiva funcionando. Link público de compartilhamento, painel administrativo e o frontend Angular ainda estão em construção.
+> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação, gerenciamento de pastas e arquivos, upload, download, quota, exclusão definitiva e link público de compartilhamento funcionando. Upload e download de pastas em ZIP, painel administrativo e o frontend Angular ainda estão em construção.
 
 ## Objetivo do projeto
 
@@ -51,12 +51,18 @@ Os principais objetivos são:
 - Controle de quota por usuário, com reserva de espaço antes do upload e proteção contra uploads simultâneos estourarem o limite.
 - Consulta de uso da quota: total, espaço usado e espaço livre.
 - Exclusão definitiva de itens da lixeira, apagando o conteúdo físico e liberando a quota.
-- Testes automatizados das regras principais de autenticação, pastas, armazenamento, quota, upload, download e exclusão definitiva.
-- Validação manual da API pelo Insomnia.
+- Compartilhamento de arquivos por link público somente de leitura, acessível sem login.
+- No máximo um link ativo por arquivo, garantido por índice único no banco.
+- Token aleatório de 32 bytes, com somente o hash SHA-256 gravado no banco e a URL completa exibida uma única vez, na criação.
+- Geração de novo link revogando o anterior e revogação imediata do acesso.
+- Contagem de downloads e registro do último acesso por link.
+- Link suspenso enquanto o arquivo está na lixeira, voltando a funcionar ao restaurar.
+- Testes automatizados das regras principais de autenticação, pastas, armazenamento, quota, upload, download, exclusão definitiva e link público.
+- Validação manual da API pelo Insomnia e do link público em aba anônima do navegador.
 
 ### Em desenvolvimento
 
-- Link público de leitura para arquivos, com revogação.
+- Upload e download de pastas em ZIP.
 - Frontend em Angular 21.
 - Conteinerização completa da aplicação.
 
@@ -146,6 +152,12 @@ O envio de um arquivo acontece em três tempos:
 
 Se algo falhar no meio do caminho, o conteúdo parcial é apagado do disco e o item `UPLOADING` é removido, liberando a reserva de espaço.
 
+### Como o link público funciona
+
+Somente arquivos podem ser compartilhados, pastas não. Ao criar o link, o sistema gera um token aleatório de 32 bytes, grava somente o hash SHA-256 dele e mostra a URL completa uma única vez. Depois disso, nem o sistema consegue mostrar a URL de novo: se ela for perdida, o caminho é gerar um novo link, o que revoga o anterior.
+
+Quem tem a URL baixa o arquivo sem precisar de conta. Revogar o link interrompe o acesso imediatamente, mas mantém o registro para auditoria. Se o arquivo for para a lixeira, o link fica suspenso e volta a funcionar quando o arquivo é restaurado.
+
 ## Modelo de arquivos e pastas
 
 Arquivos e pastas são representados em uma única tabela, `drive_items`, diferenciados pelo campo `type`:
@@ -195,6 +207,8 @@ Algumas decisões de segurança já fazem parte do projeto:
 - Cadastro e recuperação de senha retornam mensagens genéricas, sem revelar se um e-mail está cadastrado.
 - Redefinição de senha revoga as sessões ativas do usuário.
 - DTOs de resposta não expõem campos internos, como a chave física do arquivo no disco.
+- O token do link público nunca é gravado em texto puro: o banco guarda somente o hash SHA-256.
+- Link revogado, expirado, arquivo na lixeira ou conta do dono inativa retornam o mesmo erro 404 genérico, sem revelar o motivo.
 - A chave de armazenamento é validada para nunca apontar para fora da pasta de arquivos.
 - Arquivos reais de configuração, como `.env` e `application.properties`, ficam fora do Git. Somente os arquivos de exemplo são versionados.
 
@@ -326,6 +340,12 @@ O Insomnia é uma boa ferramenta para esse fluxo, porque ele mantém os cookies 
 | `GET` | `/api/drive/items/{id}/download` | Baixa um arquivo |
 | `DELETE` | `/api/drive/items/{id}/permanent` | Exclui definitivamente um item da lixeira |
 | `GET` | `/api/drive/usage` | Mostra quota, espaço usado e espaço livre |
+| `POST` | `/api/drive/items/{id}/share-link` | Cria o link público do arquivo |
+| `GET` | `/api/drive/items/{id}/share-link` | Consulta o estado do link, sem revelar a URL |
+| `POST` | `/api/drive/items/{id}/share-link/rotate` | Gera um novo link, revogando o anterior |
+| `DELETE` | `/api/drive/items/{id}/share-link` | Revoga o link ativo |
+| `GET` | `/api/public/share/{token}` | Metadados mínimos do arquivo compartilhado, sem login |
+| `GET` | `/api/public/share/{token}/download` | Baixa o arquivo pelo link público, sem login |
 
 Exemplo de criação de pasta na raiz:
 
@@ -424,7 +444,8 @@ O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapa
 - [x] Quota e reserva de espaço.
 - [x] Exclusão definitiva.
 - [x] Checksum SHA-256 dos arquivos.
-- [ ] Link público de leitura com revogação.
+- [x] Link público de leitura com revogação.
+- [ ] Upload e download de pastas em ZIP.
 - [ ] Frontend Angular.
 - [ ] Painel administrativo.
 - [ ] Docker completo para backend, frontend e infraestrutura.
@@ -435,7 +456,6 @@ O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapa
 Como o projeto está em desenvolvimento, algumas limitações são esperadas neste momento:
 
 - Ainda não há interface gráfica.
-- Ainda não há compartilhamento por link público.
 - Ainda não há painel administrativo.
 - Ainda não é possível enviar pastas inteiras nem baixar uma pasta em ZIP.
 - Ainda não há pré-visualização de arquivos nem upload em partes com retomada.
