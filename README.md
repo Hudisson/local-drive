@@ -5,7 +5,7 @@
 O **Local Drive** é um sistema web multiusuário de armazenamento de arquivos, inspirado em serviços como Google Drive e Microsoft OneDrive, pensado inicialmente para rodar em uma rede local. Cada usuário tem sua própria área de arquivos, com pastas, upload, download, lixeira e quota de espaço, sem depender de um serviço externo de nuvem.
 
 > [!WARNING]
-> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação, gerenciamento de pastas e arquivos, upload, download, quota, exclusão definitiva e link público de compartilhamento funcionando. Upload e download de pastas em ZIP, painel administrativo e o frontend Angular ainda estão em construção.
+> **Este projeto está em desenvolvimento ativo.** Ele ainda não está pronto para uso em produção e sua API pode mudar enquanto o desenvolvimento avança. O backend já possui autenticação, gerenciamento de pastas e arquivos, upload, download, quota, exclusão definitiva, link público de compartilhamento e upload e download de pastas em ZIP funcionando. Painel administrativo e o frontend Angular ainda estão em construção.
 
 ## Objetivo do projeto
 
@@ -57,12 +57,15 @@ Os principais objetivos são:
 - Geração de novo link revogando o anterior e revogação imediata do acesso.
 - Contagem de downloads e registro do último acesso por link.
 - Link suspenso enquanto o arquivo está na lixeira, voltando a funcionar ao restaurar.
-- Testes automatizados das regras principais de autenticação, pastas, armazenamento, quota, upload, download, exclusão definitiva e link público.
+- Download de pasta inteira compactada em ZIP, em fluxo, preservando a estrutura de subpastas e deixando itens da lixeira fora.
+- Upload de pasta em ZIP com descompactação segura e recriação da estrutura de pastas e arquivos.
+- Proteção contra Zip Slip e zip bomb, com limites de quantidade de itens, profundidade, tamanho por arquivo, tamanho total e taxa de compressão.
+- Pastas existentes reaproveitadas no upload em ZIP e sufixo automático em arquivos com nome repetido.
+- Testes automatizados das regras principais de autenticação, pastas, armazenamento, quota, upload, download, exclusão definitiva, link público e pastas em ZIP.
 - Validação manual da API pelo Insomnia e do link público em aba anônima do navegador.
 
 ### Em desenvolvimento
 
-- Upload e download de pastas em ZIP.
 - Frontend em Angular 21.
 - Conteinerização completa da aplicação.
 
@@ -158,6 +161,12 @@ Somente arquivos podem ser compartilhados, pastas não. Ao criar o link, o siste
 
 Quem tem a URL baixa o arquivo sem precisar de conta. Revogar o link interrompe o acesso imediatamente, mas mantém o registro para auditoria. Se o arquivo for para a lixeira, o link fica suspenso e volta a funcionar quando o arquivo é restaurado.
 
+### Como as pastas em ZIP funcionam
+
+No download, a pasta é compactada em fluxo, direto para a resposta: o ZIP vai sendo montado e enviado ao mesmo tempo, sem arquivo temporário e sem carregar tudo na memória. A estrutura de subpastas é preservada, pastas vazias entram no ZIP e itens da lixeira ficam fora.
+
+No upload, o ZIP passa por três tempos: inspeção dos caminhos e tamanhos, extração do conteúdo para o disco com chaves opacas e, só então, criação da árvore no banco com a quota conferida. Pasta que já existe no destino é reaproveitada e arquivo com nome repetido ganha sufixo automático.
+
 ## Modelo de arquivos e pastas
 
 Arquivos e pastas são representados em uma única tabela, `drive_items`, diferenciados pelo campo `type`:
@@ -209,6 +218,8 @@ Algumas decisões de segurança já fazem parte do projeto:
 - DTOs de resposta não expõem campos internos, como a chave física do arquivo no disco.
 - O token do link público nunca é gravado em texto puro: o banco guarda somente o hash SHA-256.
 - Link revogado, expirado, arquivo na lixeira ou conta do dono inativa retornam o mesmo erro 404 genérico, sem revelar o motivo.
+- Caminhos dentro de um ZIP enviado são validados segmento por segmento: caminho absoluto e `..` são recusados, barrando o Zip Slip.
+- ZIP dentro de ZIP é guardado como arquivo comum, sem extração recursiva.
 - A chave de armazenamento é validada para nunca apontar para fora da pasta de arquivos.
 - Arquivos reais de configuração, como `.env` e `application.properties`, ficam fora do Git. Somente os arquivos de exemplo são versionados.
 
@@ -346,6 +357,8 @@ O Insomnia é uma boa ferramenta para esse fluxo, porque ele mantém os cookies 
 | `DELETE` | `/api/drive/items/{id}/share-link` | Revoga o link ativo |
 | `GET` | `/api/public/share/{token}` | Metadados mínimos do arquivo compartilhado, sem login |
 | `GET` | `/api/public/share/{token}/download` | Baixa o arquivo pelo link público, sem login |
+| `GET` | `/api/drive/folders/{id}/download-zip` | Baixa a pasta compactada em ZIP |
+| `POST` | `/api/drive/folders/upload-zip` | Envia uma pasta em ZIP e recria a estrutura |
 
 Exemplo de criação de pasta na raiz:
 
@@ -445,7 +458,7 @@ O frontend Angular será adicionado em uma pasta `frontend/` nas próximas etapa
 - [x] Exclusão definitiva.
 - [x] Checksum SHA-256 dos arquivos.
 - [x] Link público de leitura com revogação.
-- [ ] Upload e download de pastas em ZIP.
+- [x] Upload e download de pastas em ZIP.
 - [ ] Frontend Angular.
 - [ ] Painel administrativo.
 - [ ] Docker completo para backend, frontend e infraestrutura.
