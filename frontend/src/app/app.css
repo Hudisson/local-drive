@@ -1,0 +1,200 @@
+.topo {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid #262626;
+}
+
+.marca {
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+
+/* Botão hambúrguer: escondido no computador, aparece
+   só nas telas pequenas. */
+.botao-menu {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid #262626;
+  border-radius: 0.2rem;
+  padding: 0.6rem;
+  cursor: pointer;
+}
+
+.botao-menu span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #22c55e;
+}
+
+.topo nav {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.topo nav a {
+  color: #d4d4d4;
+  text-decoration: none;
+}
+
+.topo nav a:hover {
+  color: #22c55e;
+  font-weight: 700;
+  transition-duration: 0.3s;
+}
+
+.topo nav a.destaque {
+  border: 1px solid #22c55e;
+  color: #22c55e;
+  background: #111;
+  padding: 0.5rem 1rem;
+  border-radius: 0.2rem;
+  font-weight: 700;
+}
+
+.topo nav a.destaque:hover {
+  background: #052e12;
+  transition-duration: 0.3s;
+}
+
+/* Rodapé em três colunas no computador. */
+.rodape {
+  border-top: 1px solid #262626;
+  background: #0d0d0d;
+  color: #a3a3a3;
+}
+
+.rodape-grade {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 2rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2.5rem 2rem;
+}
+
+.rodape-marca p {
+  line-height: 1.6;
+  max-width: 24rem;
+}
+
+.rodape-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.rodape-links h2 {
+  color: #ffffff;
+  font-size: 0.95rem;
+  margin: 0 0 0.4rem;
+}
+
+.rodape-links a {
+  color: #a3a3a3;
+  text-decoration: none;
+}
+
+.rodape-links a:hover {
+  color: #22c55e;
+  font-weight: 700;
+  transition-duration: 0.3s;
+}
+
+.rodape-links p {
+  margin: 0;
+}
+
+.rodape-base {
+  border-top: 1px solid #1f1f1f;
+  padding: 1rem 2rem;
+  text-align: center;
+  color: #737373;
+  font-size: 0.9rem;
+}
+
+.rodape-base p {
+  margin: 0;
+}
+
+/* Tablet e smartphone: hambúrguer no topo e rodapé
+   em duas colunas, com a marca ocupando a largura. */
+@media (max-width: 768px) {
+  .topo {
+    padding: 1rem;
+  }
+
+  .botao-menu {
+    display: flex;
+  }
+
+  .topo nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: black;
+    border-bottom: 1px solid #262626;
+  
+    padding: 0.5rem 1rem 1.25rem;
+    z-index: 100;
+  }
+
+  .topo nav.aberto {
+    display: flex;
+  }
+
+  .topo nav a {
+    padding: 0.85rem 0.5rem;
+    border-bottom: 1px solid #1f1f1f;
+    line-height: 1.4;
+  }
+
+  .topo nav a.destaque {
+    box-sizing: border-box;
+    margin-top: 0.85rem;
+    padding: 0.85rem 1rem;
+    text-align: center;
+    border-bottom: 1px solid #22c55e;
+    line-height: 1.4;
+  }
+
+  .rodape-grade {
+    grid-template-columns: 1fr 1fr;
+    padding: 2rem 1rem;
+  }
+
+  .rodape-marca {
+    grid-column: 1 / -1;
+  }
+
+  .rodape-base {
+    padding: 1rem;
+  }
+}
+
+/* Smartphone: rodapé em coluna única e links com
+   área de toque confortável. */
+@media (max-width: 480px) {
+  .rodape-grade {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .rodape-links a {
+    padding: 0.35rem 0;
+  }
+}
