@@ -1,0 +1,17 @@
+<section class="auth">
+  <h1>Confirmação de e-mail</h1>
+
+  @if (estado() === 'confirmando') {
+    <p class="descricao">Confirmando sua conta...</p>
+  }
+  @if (estado() === 'ok') {
+    <p class="sucesso">Conta confirmada. Agora você já pode entrar.</p>
+    <p class="alternativa"><a routerLink="/login">Ir para o login</a></p>
+  }
+  @if (estado() === 'erro') {
+    <p class="erro">{{ erro() }}</p>
+    <p class="alternativa">
+      O link pode ter expirado. <a routerLink="/login">Voltar ao login</a>
+    </p>
+  }
+</section>

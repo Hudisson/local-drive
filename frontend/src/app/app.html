@@ -14,8 +14,13 @@
 
   <nav [class.aberto]="menuAberto">
     <a routerLink="/sobre" (click)="fecharMenu()">Sobre</a>
-    <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
-    <a class="destaque" routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+    @if (auth.usuario()) {
+      <a routerLink="/drive" (click)="fecharMenu()">Meu drive</a>
+      <button class="sair" type="button" (click)="sair()">Sair</button>
+    } @else {
+      <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
+      <a class="destaque" routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+    }
   </nav>
 </header>
 
@@ -37,8 +42,12 @@
       <h2>Navegação</h2>
       <a routerLink="/" (click)="fecharMenu()">Início</a>
       <a routerLink="/sobre" (click)="fecharMenu()">Sobre</a>
-      <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
-      <a routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+      @if (auth.usuario()) {
+        <a routerLink="/drive" (click)="fecharMenu()">Meu drive</a>
+      } @else {
+        <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
+        <a routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+      }
     </nav>
 
     <section class="rodape-links">

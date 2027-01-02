@@ -1,0 +1,35 @@
+<section class="auth">
+  <h1>Criar conta</h1>
+  <p class="descricao">Cadastre-se para guardar seus arquivos no Local Drive.</p>
+
+  @if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+  }
+  @if (sucesso()) {
+  <p class="sucesso">{{ sucesso() }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="cadastrar()">
+
+    <label>
+      Nome
+      <input type="text" formControlName="name" autocomplete="name" />
+    </label>
+
+    <label>
+      E-mail
+      <input type="email" formControlName="email" autocomplete="email" />
+    </label>
+
+    <label>
+      Senha
+      <app-campo-senha formControlName="password" />
+    </label>
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Criando conta...' : 'Criar conta' }}
+    </button>
+  </form>
+
+  <p class="alternativa">Já tem conta? <a routerLink="/login">Entrar</a></p>
+</section>

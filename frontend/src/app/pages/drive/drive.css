@@ -1,0 +1,10 @@
+.drive {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  line-height: 1.6;
+}
+
+.drive p {
+  color: #d4d4d4;
+}

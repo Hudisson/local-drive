@@ -1,0 +1,27 @@
+<section class="auth">
+  <h1>Nova senha</h1>
+  <p class="descricao">Escolha uma senha com pelo menos 8 caracteres.</p>
+
+  @if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+  }
+  @if (sucesso()) {
+  <p class="sucesso">{{ sucesso() }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="redefinir()">
+
+
+    <label>
+      Nova senha
+      <app-campo-senha formControlName="newPassword" />
+    </label>
+
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Salvando...' : 'Salvar nova senha' }}
+    </button>
+  </form>
+
+  <p class="alternativa"><a routerLink="/login">Voltar ao login</a></p>
+</section>
