@@ -8,6 +8,22 @@
   border-bottom: 1px solid #262626;
 }
 
+.topo nav button.sair {
+  background: transparent;
+  border: 1px solid #262626;
+  border-radius: 0.2rem;
+  color: #d4d4d4;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.topo nav button.sair:hover {
+  color: #22c55e;
+  border-color: #22c55e;
+  transition-duration: 0.3s;
+}
+
 .marca {
   color: #ffffff;
   font-weight: 800;
@@ -148,9 +164,15 @@
     gap: 0;
     background: black;
     border-bottom: 1px solid #262626;
-  
+
     padding: 0.5rem 1rem 1.25rem;
     z-index: 100;
+  }
+
+  .topo nav button.sair {
+    margin-top: 0.85rem;
+    padding: 0.85rem 1rem;
+    text-align: center;
   }
 
   .topo nav.aberto {

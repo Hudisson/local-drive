@@ -1,0 +1,29 @@
+<section class="auth">
+  <h1>Entrar</h1>
+  <p class="descricao">Acesse seus arquivos no Local Drive.</p>
+
+  @if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="entrar()">
+    <label>
+      E-mail
+      <input type="email" formControlName="email" autocomplete="email" />
+    </label>
+    
+    <label>
+      Senha
+      <app-campo-senha formControlName="password" />
+    </label>
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+
+  <p class="alternativa">
+    Ainda não tem conta? <a routerLink="/cadastro">Criar conta</a><br />
+    Esqueceu a senha? <a routerLink="/esqueci-senha">Recuperar acesso</a>
+  </p>
+</section>

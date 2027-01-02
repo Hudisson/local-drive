@@ -1,0 +1,7 @@
+<section class="drive">
+  <h1>Meu drive</h1>
+  @if (auth.usuario(); as usuario) {
+    <p>Olá, {{ usuario.name }}. Você está logado como {{ usuario.email }}.</p>
+    <p>A listagem de pastas e arquivos entra na próxima etapa.</p>
+  }
+</section>
