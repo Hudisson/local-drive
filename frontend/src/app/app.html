@@ -1,0 +1,56 @@
+<header class="topo">
+  <a class="marca" routerLink="/" (click)="fecharMenu()">Local Drive</a>
+
+  <button
+    class="botao-menu"
+    type="button"
+    (click)="alternarMenu()"
+    [attr.aria-expanded]="menuAberto"
+    aria-label="Abrir ou fechar o menu">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <nav [class.aberto]="menuAberto">
+    <a routerLink="/sobre" (click)="fecharMenu()">Sobre</a>
+    <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
+    <a class="destaque" routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="rodape">
+  <div class="rodape-grade">
+    <section class="rodape-marca">
+      <a class="marca" routerLink="/" (click)="fecharMenu()">Local Drive</a>
+      <p>
+        Seu drive, na sua casa. Arquivos guardados num servidor seu,
+        na rede local, sem depender de nuvem de terceiros.
+      </p>
+    </section>
+
+    <nav class="rodape-links" aria-label="Links do rodapé">
+      <h2>Navegação</h2>
+      <a routerLink="/" (click)="fecharMenu()">Início</a>
+      <a routerLink="/sobre" (click)="fecharMenu()">Sobre</a>
+      <a routerLink="/login" (click)="fecharMenu()">Entrar</a>
+      <a routerLink="/cadastro" (click)="fecharMenu()">Criar conta</a>
+    </nav>
+
+    <section class="rodape-links">
+      <h2>Projeto</h2>
+      <p>Backend em Java e Spring Boot</p>
+      <p>Frontend em Angular</p>
+      <p>MySQL, Redis e Mailpit</p>
+      <p>Em desenvolvimento ativo</p>
+    </section>
+  </div>
+
+  <div class="rodape-base">
+    <p>© {{ anoAtual }} Local Drive. Projeto pessoal de estudo e desenvolvimento.</p>
+  </div>
+</footer>

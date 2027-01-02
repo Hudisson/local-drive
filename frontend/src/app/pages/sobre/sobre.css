@@ -1,0 +1,21 @@
+.sobre {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  line-height: 1.7;
+}
+
+.sobre p {
+  color: #d4d4d4;
+}
+
+/* Tablet e smartphone: menos respiro vertical. */
+@media (max-width: 768px) {
+  .sobre {
+    padding: 2rem 1rem;
+  }
+
+  .sobre h1 {
+    font-size: 1.6rem;
+  }
+}
